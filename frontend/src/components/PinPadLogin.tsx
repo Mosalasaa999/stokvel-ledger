@@ -27,7 +27,7 @@ export function PinPadLogin({ apiUrl, initialSlug, initialShortCode, initialMsis
 
     // Try lookup endpoint first; if backend hasn't synced lookup yet and clean looks like a full slug, use it directly
     try {
-      const res = await fetch(`${apiUrl}/v1/groups/code/${encodeURIComponent(clean)}`);
+      const res = await fetch(`${apiUrl}/v1/lookup/${encodeURIComponent(clean)}`);
       if (res.ok) {
         const d = await res.json();
         setResolvedSlug(d.slug);
