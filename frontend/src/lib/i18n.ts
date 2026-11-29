@@ -11,7 +11,7 @@ export const LANG_LABELS: Record<SupportedLang, string> = {
 
 export const DICT: Record<SupportedLang, Record<string, string>> = {
   "en-ZA": {
-    subtitle: "Your Group's Money Book â€¢ Checked on Your Phone",
+    subtitle: "Your Group Money Book | Checked on Your Phone",
     potEyebrow: "TOTAL MONEY IN OUR GROUP",
     potTitle: "Our Stokvel Pot",
     paidInLabel: "Money Paid In",
@@ -34,7 +34,7 @@ export const DICT: Record<SupportedLang, Record<string, string>> = {
     switchPerson: "Switch Person"
   },
   "zu-ZA": {
-    subtitle: "Incwadi Yemali Yeqembu â€¢ Ihlolwe Efonini Yakho",
+    subtitle: "Incwadi Yemali Yeqembu | Efonini Yakho",
     potEyebrow: "YONKE IMALI ESEQENJINI LETHU",
     potTitle: "Imali Yeqembu Lethu",
     paidInLabel: "Imali Ekhokhiwe",
@@ -57,7 +57,7 @@ export const DICT: Record<SupportedLang, Record<string, string>> = {
     switchPerson: "Shintsha Umuntu"
   },
   "st-ZA": {
-    subtitle: "Buka ea Chelete ea Mokhatlo â€¢ Founong ea Hao",
+    subtitle: "Buka ea Chelete ea Mokhatlo | Founong ea Hao",
     potEyebrow: "CHELETE EOHLE EA MOKHATLO",
     potTitle: "Chelete ea Mokhatlo oa Rona",
     paidInLabel: "Chelete e Kentsweng",
@@ -80,33 +80,33 @@ export const DICT: Record<SupportedLang, Record<string, string>> = {
     switchPerson: "Fetola Motho"
   },
   "nso-ZA": {
-    subtitle: "Puku ya TÅ¡helete ya Mokgatlo â€¢ Founong ya Gago",
-    potEyebrow: "TÅ HELETE YOHLE YA MOKGATLO",
-    potTitle: "TÅ¡helete ya Mokgatlo wa Rena",
-    paidInLabel: "TÅ¡helete ye e TsentÅ¡wego",
-    chargesLabel: "Ditefelo tÅ¡a Panka",
-    listenBtn: "TheeletÅ¡a Puku ya Ka",
-    stopBtn: "EmiÅ¡a go Bala",
+    subtitle: "Puku ya Tshelete ya Mokgatlo | Founong ya Gago",
+    potEyebrow: "TSHELETE YOHLE YA MOKGATLO",
+    potTitle: "Tshelete ya Mokgatlo wa Rena",
+    paidInLabel: "Tshelete ye e Tsentswego",
+    chargesLabel: "Ditefelo tsa Panka",
+    listenBtn: "Theeletsa Puku ya Ka",
+    stopBtn: "Emisa go Bala",
     shareBtn: "Romela go WhatsApp",
     myRecord: "Rekoto ya Ka",
-    paidUp: "O LefetÅ¡e Kgwedi Ye",
-    stillNeeded: "Se se Å etÅ¡ego Kgweding Ye",
+    paidUp: "O Lefetse Kgwedi Ye",
+    stillNeeded: "Se se Setsego Kgweding Ye",
     payoutMonth: "Kgwedi ya Gago ya go Amogela",
-    helperTitle: "MothuÅ¡i wa Lapa le Moamogedi",
-    helperLabel: "Yo a go LefeletÅ¡ago ka Lapeng",
-    beneficiaryLabel: "Yo a tlogo TÅ¡ea TÅ¡helete ya Gago",
+    helperTitle: "Mothusi wa Lapa le Moamogedi",
+    helperLabel: "Yo a go Lefeletsego ka Lapeng",
+    beneficiaryLabel: "Yo a tlogo Tsea Tshelete ya Gago",
     groupBook: "Puku ya Bohle",
-    waiting: "E sa EmetÅ¡we",
-    recentPayments: "Ditefelo tÅ¡e di TiiÅ¡itÅ¡wego",
-    bankTag: "E TiiÅ¡itÅ¡we ke Panka",
-    cashTag: "KheÅ¡e ye e Ngwadilwego ke MotÅ¡wari",
-    switchPerson: "FetoÅ¡a Motho"
+    waiting: "E sa Emetse",
+    recentPayments: "Ditefelo tse di Tiisitswego",
+    bankTag: "E Tiisitswe ke Panka",
+    cashTag: "Khese e Ngwadilwego ke Motswari",
+    switchPerson: "Fetosa Motho"
   },
   "tn-ZA": {
-    subtitle: "Buka ya Madi a Mokgatlho â€¢ mo Mogaleng wa Gago",
+    subtitle: "Buka ya Madi a Mokgatlho | mo Mogaleng wa Gago",
     potEyebrow: "MADI OTLHE A MOKGATLHO",
     potTitle: "Madi a Mokgatlho wa Rona",
-    paidInLabel: "Madi a a TsentÅ¡weng",
+    paidInLabel: "Madi a a Tsentsweng",
     chargesLabel: "Dituelo tsa Banka",
     listenBtn: "Reetsa Buka ya Me",
     stopBtn: "Emisa go Bala",
@@ -122,11 +122,11 @@ export const DICT: Record<SupportedLang, Record<string, string>> = {
     waiting: "E santse e Emetswe",
     recentPayments: "Dituelo tse di Tlhomamisiweng",
     bankTag: "E Tlhomamisitswe ke Banka",
-    cashTag: "KheÅ¡e e e Kwadilweng ke Motshwari",
+    cashTag: "Khese e Kwadilweng ke Motshwari",
     switchPerson: "Fetola Motho"
   },
   "xh-ZA": {
-    subtitle: "Incwadi Yemali Yeqela â€¢ Efowunini Yakho",
+    subtitle: "Incwadi Yemali Yeqela | Efowunini Yakho",
     potEyebrow: "YONKE IMALI YEQELA LETHU",
     potTitle: "Imali Yeqela Lethu",
     paidInLabel: "Imali Ehlawulweyo",

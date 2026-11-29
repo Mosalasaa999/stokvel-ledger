@@ -9,7 +9,7 @@ import { TreasurerDeskView } from "./components/TreasurerDeskView";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 export default function App() {
-  const { slug, msisdn, memberId, token, role, lang, expiresAt, cachedLedger, setSession, setLang, setCachedLedger, logout } = useLedgerStore();
+  const { slug, shortCode, msisdn, memberId, token, role, lang, expiresAt, cachedLedger, setSession, setLang, setCachedLedger, logout } = useLedgerStore();
   const [ledger, setLedger] = useState<any>(cachedLedger);
   const [creating, setCreating] = useState(false);
 
@@ -22,10 +22,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (expiresAt && Date.now() > expiresAt) {
-      logout();
-      return;
-    }
+    if (expiresAt && Date.now() > expiresAt) { logout(); return; }
     if (token && slug) refreshLedger();
   }, [token, slug]);
 
@@ -64,6 +61,7 @@ export default function App() {
           <PinPadLogin
             apiUrl={API_URL}
             initialSlug={urlSlug}
+            initialShortCode={params.get("g") ? "" : shortCode}
             initialMsisdn={urlPhone}
             onUnlock={(r) => setSession(r)}
             onOpenCreate={() => setCreating(true)}

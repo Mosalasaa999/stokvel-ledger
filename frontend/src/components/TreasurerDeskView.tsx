@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Upload, Users, BookOpen, RotateCcw, FileDown, Share2, ExternalLink } from "lucide-react";
 import { parseStatementLocally } from "../lib/ingestStatement";
 import { generateGN404Certificate } from "../lib/pdfExport";
-import { buildGroupWhatsAppDigest, buildMemberMagicLink, buildNonPunitiveNudge, chromeIntentUrl, formatZAR, isAndroidWhatsAppWebView } from "../lib/whatsapp";
+import { buildGroupWhatsAppDigest, buildMemberMagicLink, buildNonPunitiveNudge, chromeIntentUrl, formatZAR, isAndroidWhatsAppWebView, memberRefCode } from "../lib/whatsapp";
 import type { IngestResult, ParsedTransaction } from "../workers/ingestUtils";
 
 interface Props {
@@ -26,40 +26,40 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
-  // Assign unmatched deposit modal state
   const [assigningTx, setAssigningTx] = useState<any | null>(null);
   const [rememberAlias, setRememberAlias] = useState(true);
 
-  // Add member quick card
   const [showAddMember, setShowAddMember] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [newAlias, setNewAlias] = useState("");
 
-  // Manual cash entry
   const [cashMemberId, setCashMemberId] = useState("");
   const [cashRands, setCashRands] = useState("");
   const [cashNote, setCashNote] = useState("");
 
   const members: any[] = ledger.members || [];
 
+  // Strict matcher: only auto-ticks Reference Code (PROG01), Member/Helper Phone, Saved Alias, or Name
+  // NEVER auto-ticks random refunds just because the Rand amount happens to match!
   function autoSelectRows(txs: ParsedTransaction[], mode: "PERSONAL" | "DEDICATED") {
     const next = new Set<number>();
-    const targetCents = ledger.group.contribution_cents;
     txs.forEach((tx, idx) => {
       if (mode === "DEDICATED") {
         if (tx.category !== "PERSONAL_EXPENSE" && tx.category !== "SELF_TRANSFER") next.add(idx);
         return;
       }
-      // Personal Account Quarantine: NEVER auto-tick debits/personal expenses
       if (tx.direction !== "CREDIT") return;
-      const matchesMember = members.some((m) =>
-        (tx.extracted_msisdn && (tx.extracted_msisdn === m.msisdn_norm || tx.extracted_msisdn === m.successor_msisdn)) ||
-        (m.proxy_aliases || []).some((a: string) => a && tx.raw_description.toUpperCase().includes(a.toUpperCase())) ||
-        tx.raw_description.toUpperCase().includes(m.display_name.toUpperCase())
-      );
-      const exactMultiple = targetCents > 0 && tx.amount_cents % targetCents === 0 && tx.amount_cents <= targetCents * 4;
-      if (matchesMember || exactMultiple) next.add(idx);
+      const descUp = tx.raw_description.toUpperCase();
+      const matchesIdentity = members.some((m, mIdx) => {
+        const ref = memberRefCode(ledger.group.short_code, ledger.group.slug, m.rotation_slot || mIdx + 1);
+        const refDash = `${ref.slice(0, 4)}-${ref.slice(4)}`;
+        return descUp.includes(ref) || descUp.includes(refDash) ||
+          (tx.extracted_msisdn && (tx.extracted_msisdn === m.msisdn_norm || tx.extracted_msisdn === m.successor_msisdn)) ||
+          (m.proxy_aliases || []).some((a: string) => a && descUp.includes(a.toUpperCase())) ||
+          descUp.includes(m.display_name.toUpperCase());
+      });
+      if (matchesIdentity) next.add(idx);
     });
     setSelectedIndexes(next);
   }
@@ -127,7 +127,7 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
     const res = await fetch(`${apiUrl}/v1/groups/${slug}/members`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ display_name: newName, msisdn: newPhone, pin: "1954", proxy_aliases: newAlias ? [newAlias] : [] })
+      body: JSON.stringify({ display_name: newName, msisdn: newPhone, pin: "1954", rotation_slot: members.length + 1, proxy_aliases: newAlias ? [newAlias] : [] })
     });
     if (res.ok) { setNewName(""); setNewPhone(""); setNewAlias(""); setShowAddMember(false); onRefresh(); }
   }
@@ -154,6 +154,7 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
 
   const unmatchedCredits = (ledger.transactions || []).filter((t: any) => t.direction === "CREDIT" && t.category !== "INTEREST" && !t.matched_member_id);
   const paidCount = members.filter((m) => m.settled_cents >= ledger.group.contribution_cents).length;
+  const codeDisplay = ledger.group.short_code || ledger.group.slug;
 
   return (
     <div className="space-y-5">
@@ -166,16 +167,14 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
         </div>
       )}
 
-      {/* Treasurer Header */}
       <div className="bg-paper-card border border-paper-ruled rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
         <div>
-          <div className="text-xl font-bold text-ink-primary">{ledger.group.name} â€” Treasurer Office</div>
-          <div className="text-base text-ink-secondary font-semibold">Group Code: <span className="font-bold text-stokvel-green">{ledger.group.short_code}</span> â€¢ Pot: {formatZAR(ledger.cash_tie.expected_balance_cents)}</div>
+          <div className="text-xl font-bold text-ink-primary">{ledger.group.name} - Treasurer Office</div>
+          <div className="text-base text-ink-secondary font-semibold">Group Code: <span className="font-bold text-stokvel-green">{codeDisplay}</span> | Pot: {formatZAR(ledger.cash_tie.expected_balance_cents)}</div>
         </div>
         <button onClick={onLogout} className="min-h-[56px] px-4 rounded-xl border-2 border-paper-ruled text-base font-bold">Close Book</button>
       </div>
 
-      {/* 3 Tab Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <button onClick={() => setTab("UPLOAD")} className={`min-h-[56px] px-4 rounded-xl font-bold text-base border-2 flex items-center justify-center gap-2 ${tab === "UPLOAD" ? "bg-stokvel-green text-white border-stokvel-green" : "bg-paper-card border-paper-ruled"}`}>
           <Upload className="w-5 h-5" /> Add Bank Statement
@@ -191,7 +190,6 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
       {err && <div className="p-4 rounded-xl bg-stokvel-alertBg border border-stokvel-alert text-stokvel-alert text-base font-bold">{err}</div>}
       {msg && <div className="p-4 rounded-xl bg-stokvel-greenBg border border-stokvel-green text-stokvel-green text-base font-bold">{msg}</div>}
 
-      {/* TAB 1: 3-STEP STATEMENT UPLOAD WITH PERSONAL ACCOUNT QUARANTINE */}
       {tab === "UPLOAD" && (
         <div className="bg-paper-card border border-paper-ruled rounded-xl p-5 space-y-5">
           <div className="space-y-3">
@@ -221,11 +219,9 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
 
           {preview && (
             <div className="space-y-4 pt-3 border-t border-paper-ruled">
-              <div className="text-lg font-bold text-stokvel-green">
-                Step 2: Tick Only Stokvel Payments ({preview.bankCode})
-              </div>
+              <div className="text-lg font-bold text-stokvel-green">Step 2: Tick Only Stokvel Payments ({preview.bankCode})</div>
               <p className="text-base text-ink-secondary">
-                {accountMode === "PERSONAL" ? "All personal card swipes and shopping were safely removed." : "Review transactions below."} Tick the stokvel payments to save:
+                Only deposits matching a Member Reference, Phone, or Name are pre-ticked. Check any extra payments below:
               </p>
               <div className="space-y-3 max-h-96 overflow-y-auto">
                 {preview.transactions.map((tx, idx) => {
@@ -240,7 +236,7 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
                       <div className="flex items-start gap-3">
                         <input type="checkbox" readOnly checked={checked} className="w-6 h-6 mt-1 accent-[#0F6B3A]" />
                         <div>
-                          <div className="font-bold text-base">{tx.tx_date} â€¢ {tx.direction === "CREDIT" ? "Money In" : tx.category}</div>
+                          <div className="font-bold text-base">{tx.tx_date} | {tx.direction === "CREDIT" ? "Money In" : tx.category}</div>
                           <div className="text-base text-ink-secondary break-words">{tx.raw_description}</div>
                         </div>
                       </div>
@@ -255,13 +251,12 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
             </div>
           )}
 
-          <a href={buildGroupWhatsAppDigest(ledger.group.name, ledger.group.short_code, ledger.cash_tie.expected_balance_cents, paidCount, members.length, ledger.group.slug)} className="w-full min-h-[56px] rounded-xl border-2 border-stokvel-green text-stokvel-green font-bold text-base flex items-center justify-center gap-2">
+          <a href={buildGroupWhatsAppDigest(ledger.group.name, ledger.group.short_code || "", ledger.cash_tie.expected_balance_cents, paidCount, members.length, ledger.group.slug)} className="w-full min-h-[56px] rounded-xl border-2 border-stokvel-green text-stokvel-green font-bold text-base flex items-center justify-center gap-2">
             <Share2 className="w-5 h-5" /> Send Update to WhatsApp Group
           </a>
         </div>
       )}
 
-      {/* TAB 2: MEMBERS, HELPERS & TAP-TO-ASSIGN UNLINKED DEPOSITS */}
       {tab === "MEMBERS" && (
         <div className="space-y-4">
           {unmatchedCredits.length > 0 && (
@@ -313,26 +308,28 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
                 <button type="submit" className="w-full min-h-[56px] rounded-xl bg-stokvel-green text-white font-bold text-base">Save Member</button>
               </form>
             )}
-            {members.map((m) => {
+            {members.map((m, idx) => {
               const owing = Math.max(0, ledger.group.contribution_cents - m.settled_cents);
+              const ref = memberRefCode(ledger.group.short_code, ledger.group.slug, m.rotation_slot || idx + 1);
               return (
                 <div key={m.id} className="p-4 rounded-xl bg-paper-subtle border border-paper-ruled space-y-3">
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <div className="text-lg font-bold">{m.display_name}</div>
-                      <div className="text-base text-ink-secondary">{m.msisdn_norm} â€¢ Paid: {formatZAR(m.settled_cents)}</div>
+                      <div className="text-base text-ink-secondary">{m.msisdn_norm} | Bank Ref: <b className="text-stokvel-green">{ref}</b></div>
+                      <div className="text-base text-ink-secondary">Paid: {formatZAR(m.settled_cents)}</div>
                       {m.successor_name && <div className="text-base text-ink-secondary">Beneficiary: {m.successor_name}</div>}
                     </div>
                     <span className={`px-3 py-1 rounded-full text-base font-bold ${owing === 0 ? "bg-stokvel-greenBg text-stokvel-green" : "bg-stokvel-amberBg text-stokvel-amber"}`}>
-                      {owing === 0 ? "âœ“ Paid" : `Still Needed: ${formatZAR(owing)}`}
+                      {owing === 0 ? "PAID" : `Still Needed: ${formatZAR(owing)}`}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${m.display_name}, open our ${ledger.group.name} book here: ${buildMemberMagicLink(slug, m.msisdn_norm)}`)}`} className="min-h-[56px] rounded-xl border-2 border-stokvel-green text-stokvel-green font-bold text-base flex items-center justify-center">
+                    <a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${m.display_name}, open our ${ledger.group.name.trim()} book here: ${buildMemberMagicLink(slug, m.msisdn_norm)} (Use Bank Reference: ${ref})`)}`} className="min-h-[56px] rounded-xl border-2 border-stokvel-green text-stokvel-green font-bold text-base flex items-center justify-center">
                       Send Member Book Link
                     </a>
                     {owing > 0 && (
-                      <a href={buildNonPunitiveNudge(m.msisdn_norm, m.display_name, ledger.group.name, owing)} className="min-h-[56px] rounded-xl bg-stokvel-amber text-white font-bold text-base flex items-center justify-center">
+                      <a href={buildNonPunitiveNudge(m.msisdn_norm, m.display_name, ledger.group.name, ref, owing)} className="min-h-[56px] rounded-xl bg-stokvel-amber text-white font-bold text-base flex items-center justify-center">
                         Send Friendly Reminder
                       </a>
                     )}
@@ -344,7 +341,6 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
         </div>
       )}
 
-      {/* TAB 3: YEAR-END BOOK & SAFETY FIXES */}
       {tab === "BOOK" && (
         <div className="bg-paper-card border border-paper-ruled rounded-xl p-5 space-y-5">
           <div className="text-lg font-bold">Year-End Book & Safety Fixes</div>
@@ -356,7 +352,7 @@ export function TreasurerDeskView({ apiUrl, slug, token, ledger, onRefresh, onLo
             <div className="font-bold text-base">Recent Statement Uploads</div>
             {(ledger.batches || []).filter((b: any) => b.status === "COMMITTED").map((b: any) => (
               <div key={b.id} className="p-3 rounded-lg bg-paper-subtle flex flex-wrap justify-between items-center gap-2">
-                <span className="text-base">{b.bank_code} ({b.tx_inserted_count} rows) â€¢ {b.created_at}</span>
+                <span className="text-base">{b.bank_code} ({b.tx_inserted_count} rows) | {b.created_at}</span>
                 <button onClick={() => rollbackBatch(b.id)} className="min-h-[56px] px-4 rounded-xl bg-stokvel-alertBg border border-stokvel-alert text-stokvel-alert font-bold text-base inline-flex items-center gap-2">
                   <RotateCcw className="w-5 h-5" /> Remove Last Statement Upload
                 </button>
